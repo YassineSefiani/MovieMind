@@ -1,0 +1,22 @@
+
+# Environnement Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Variables et clés secrètes
+.env
+.env.*
+
+# Django
+*.log
+/staticfiles/
+
+# IDE
+.vscode/
+.idea/
+
+# Système
+.DS_Store
+Thumbs.db

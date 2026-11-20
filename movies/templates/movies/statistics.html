@@ -1,0 +1,927 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Statistiques | MovieMind</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #10111b;
+            color: #f5f5f7;
+            font-family: Arial, sans-serif;
+            margin: 0;
+        }
+
+        /* SIDEBAR */
+
+        .sidebar {
+            position: fixed;
+            inset: 0 auto 0 0;
+            width: 250px;
+            min-height: 100vh;
+            padding: 30px 18px;
+            background: #171925;
+            border-right: 1px solid #292c3d;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-brand {
+            display: block;
+            color: #a78bfa;
+            font-weight: bold;
+            font-size: 24px;
+            text-decoration: none;
+            padding: 0 12px 35px;
+        }
+
+        .sidebar-label {
+            color: #777b8e;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1.3px;
+            text-transform: uppercase;
+            padding: 0 12px;
+            margin-bottom: 12px;
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #a5a7b5;
+            text-decoration: none;
+            padding: 12px 14px;
+            border-radius: 9px;
+            transition: 0.2s;
+            font-size: 15px;
+        }
+
+        .sidebar-link:hover {
+            background: #222538;
+            color: #fff;
+        }
+
+        .sidebar-link.active {
+            background: rgba(139, 92, 246, 0.18);
+            color: #c4b5fd;
+            border: 1px solid rgba(167, 139, 250, 0.2);
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 18px 12px 0;
+            color: #777b8e;
+            font-size: 12px;
+            border-top: 1px solid #292c3d;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* PAGE HEADER */
+
+        .page-header {
+            margin-bottom: 35px;
+        }
+
+        .page-title {
+            font-size: 30px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .title-highlight {
+            color: #a78bfa;
+        }
+
+        .subtitle {
+            color: #9295a7;
+        }
+
+        /* STATISTICS CARDS */
+
+        .stat-card {
+            background: #1b1e2c;
+            border: 1px solid #292c3d;
+            border-radius: 14px;
+            padding: 23px;
+            height: 100%;
+            transition: 0.25s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            border-color: #8b5cf6;
+        }
+
+        .stat-card::after {
+            content: "";
+            position: absolute;
+            width: 90px;
+            height: 90px;
+            right: -30px;
+            top: -30px;
+            background: rgba(167, 139, 250, 0.08);
+            border-radius: 50%;
+        }
+
+        .stat-icon {
+            font-size: 25px;
+            margin-bottom: 18px;
+        }
+
+        .stat-label {
+            color: #9295a7;
+            font-size: 14px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+
+        .stat-purple {
+            color: #a78bfa;
+        }
+
+        .stat-blue {
+            color: #60a5fa;
+        }
+
+        .stat-green {
+            color: #6ee7b7;
+        }
+
+        .stat-orange {
+            color: #fb923c;
+        }
+
+        /* CHART CARDS */
+
+        .chart-card {
+            background: #1b1e2c;
+            border: 1px solid #292c3d;
+            border-radius: 14px;
+            padding: 25px;
+            height: 100%;
+            transition: 0.2s;
+        }
+
+        .chart-card:hover {
+            border-color: #41445d;
+        }
+
+        .chart-title {
+            font-size: 17px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .chart-description {
+            color: #9295a7;
+            font-size: 13px;
+            margin-bottom: 22px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        /* GLOBAL RATING */
+
+        .rating-card {
+            background:
+                radial-gradient(
+                    circle at 90% 50%,
+                    rgba(139, 92, 246, 0.16),
+                    transparent 40%
+                ),
+                #1b1e2c;
+
+            border: 1px solid #292c3d;
+            border-radius: 14px;
+            padding: 30px;
+        }
+
+        .rating-title {
+            color: #9295a7;
+            font-size: 15px;
+        }
+
+        .rating-value {
+            font-size: 38px;
+            font-weight: bold;
+            color: #fbbf24;
+            margin: 12px 0;
+        }
+
+        .rating-star {
+            color: #fbbf24;
+        }
+
+        /* FOOTER */
+
+        footer {
+            color: #777b8e;
+            border-top: 1px solid #292c3d;
+            font-size: 13px;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 768px) {
+            .sidebar {
+                position: relative;
+                width: 100%;
+                min-height: auto;
+                padding: 16px;
+                border-right: none;
+                border-bottom: 1px solid #292c3d;
+            }
+
+            .sidebar-brand {
+                padding: 0 4px 15px;
+                font-size: 22px;
+            }
+
+            .sidebar-label,
+            .sidebar-footer {
+                display: none;
+            }
+
+            .sidebar-nav {
+                flex-direction: row;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+
+            .sidebar-link {
+                padding: 9px 11px;
+                font-size: 13px;
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .page-title {
+                font-size: 24px;
+            }
+
+            .chart-card {
+                padding: 18px;
+            }
+
+            .chart-container {
+                height: 260px;
+            }
+
+            .stat-value {
+                font-size: 27px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+
+<aside class="sidebar">
+
+    <a class="sidebar-brand" href="{% url 'dashboard' %}">
+        🎬 MovieMind
+    </a>
+
+    <div class="sidebar-label">Menu principal</div>
+
+    <nav class="sidebar-nav">
+
+        <a class="sidebar-link" href="{% url 'dashboard' %}">
+            <span>🏠</span> Dashboard
+        </a>
+
+        <a class="sidebar-link" href="{% url 'movie_list' %}">
+            <span>🎞️</span> Catalogue
+        </a>
+
+        <a class="sidebar-link" href="{% url 'clustering' %}">
+            <span>🧩</span> DBSCAN
+        </a>
+
+        <a class="sidebar-link active" href="{% url 'statistics' %}">
+            <span>📊</span> Statistiques
+        </a>
+
+    </nav>
+
+    <div class="sidebar-footer">
+        MovieMind<br>
+        Analyse et recommandation de films
+    </div>
+
+</aside>
+
+
+<!-- MAIN CONTENT -->
+
+<main class="main-content">
+
+<div class="container py-5">
+
+    <!-- HEADER -->
+
+    <div class="page-header">
+
+        <h2 class="page-title">
+            Statistiques <span class="title-highlight">& Exploration</span>
+        </h2>
+
+        <p class="subtitle">
+            Analyse des données MovieLens et exploration des résultats DBSCAN.
+        </p>
+
+    </div>
+
+
+    <!-- GENERAL STATISTICS -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6 col-lg-3">
+
+            <div class="stat-card">
+
+                <div class="stat-icon">🎞️</div>
+
+                <div class="stat-label">
+                    Total des films
+                </div>
+
+                <div class="stat-value stat-purple">
+                    {{ total_movies }}
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-6 col-lg-3">
+
+            <div class="stat-card">
+
+                <div class="stat-icon">📊</div>
+
+                <div class="stat-label">
+                    Films analysés
+                </div>
+
+                <div class="stat-value stat-blue">
+                    {{ analyzed_movies }}
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-6 col-lg-3">
+
+            <div class="stat-card">
+
+                <div class="stat-icon">🧩</div>
+
+                <div class="stat-label">
+                    Clusters détectés
+                </div>
+
+                <div class="stat-value stat-green">
+                    {{ total_clusters }}
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-6 col-lg-3">
+
+            <div class="stat-card">
+
+                <div class="stat-icon">⚠️</div>
+
+                <div class="stat-label">
+                    Films considérés comme bruit
+                </div>
+
+                <div class="stat-value stat-orange">
+                    {{ noise_movies }}
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- FIRST ROW OF CHARTS -->
+
+    <div class="row g-4 mb-4">
+
+        <!-- DISTRIBUTION -->
+
+        <div class="col-lg-5">
+
+            <div class="chart-card">
+
+                <h5 class="chart-title">
+                    Répartition des films
+                </h5>
+
+                <p class="chart-description">
+                    Films appartenant aux clusters et films considérés comme bruit.
+                </p>
+
+                <div class="chart-container">
+                    <canvas id="distributionChart"></canvas>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- CLUSTERS -->
+
+        <div class="col-lg-7">
+
+            <div class="chart-card">
+
+                <h5 class="chart-title">
+                    Nombre de films par cluster
+                </h5>
+
+                <p class="chart-description">
+                    Répartition des films dans les groupes identifiés par DBSCAN.
+                </p>
+
+                <div class="chart-container">
+                    <canvas id="clusterChart"></canvas>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- SECOND ROW OF CHARTS -->
+
+    <div class="row g-4 mb-4">
+
+        <!-- GENRES -->
+
+        <div class="col-lg-6">
+
+            <div class="chart-card">
+
+                <h5 class="chart-title">
+                    Top 10 des genres
+                </h5>
+
+                <p class="chart-description">
+                    Les genres cinématographiques les plus représentés.
+                </p>
+
+                <div class="chart-container">
+                    <canvas id="genreChart"></canvas>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- RATINGS -->
+
+        <div class="col-lg-6">
+
+            <div class="chart-card">
+
+                <h5 class="chart-title">
+                    Distribution des notes moyennes
+                </h5>
+
+                <p class="chart-description">
+                    Nombre de films selon leur note moyenne.
+                </p>
+
+                <div class="chart-container">
+                    <canvas id="ratingChart"></canvas>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- GLOBAL RATING -->
+
+    <div class="rating-card mb-4">
+
+        <div class="rating-title">
+            ⭐ Note moyenne globale
+        </div>
+
+        <div class="rating-value">
+            {{ average_rating|floatformat:2 }}
+            <span style="font-size: 20px;">/ 5</span>
+        </div>
+
+        <p class="subtitle mb-0">
+            Moyenne des notes moyennes de tous les films du catalogue.
+        </p>
+
+    </div>
+
+</div>
+
+
+<!-- FOOTER -->
+
+<footer class="py-4 mt-5 text-center">
+
+    MovieMind — Analyse et recommandation de films avec DBSCAN
+
+</footer>
+
+</main>
+
+
+<!-- DJANGO DATA TO JSON -->
+
+{{ cluster_labels|json_script:"cluster-labels" }}
+{{ cluster_counts|json_script:"cluster-counts" }}
+
+{{ genre_labels|json_script:"genre-labels" }}
+{{ genre_counts|json_script:"genre-counts" }}
+
+{{ rating_labels|json_script:"rating-labels" }}
+{{ rating_counts|json_script:"rating-counts" }}
+
+
+<!-- CHART.JS -->
+
+<script>
+
+    // Récupération des données transmises par Django
+
+    const clusterLabels = JSON.parse(
+        document.getElementById("cluster-labels").textContent
+    );
+
+    const clusterCounts = JSON.parse(
+        document.getElementById("cluster-counts").textContent
+    );
+
+    const genreLabels = JSON.parse(
+        document.getElementById("genre-labels").textContent
+    );
+
+    const genreCounts = JSON.parse(
+        document.getElementById("genre-counts").textContent
+    );
+
+    const ratingLabels = JSON.parse(
+        document.getElementById("rating-labels").textContent
+    );
+
+    const ratingCounts = JSON.parse(
+        document.getElementById("rating-counts").textContent
+    );
+
+
+    // Configuration globale Chart.js
+
+    Chart.defaults.color = "#a5a7b5";
+    Chart.defaults.font.family = "Arial";
+    Chart.defaults.font.size = 12;
+
+
+    // 1. Répartition clusters / bruit
+
+    const noiseCount = clusterCounts[clusterCounts.length - 1];
+
+    const normalCount = clusterCounts
+        .slice(0, -1)
+        .reduce((total, count) => total + count, 0);
+
+
+    new Chart(document.getElementById("distributionChart"), {
+
+        type: "doughnut",
+
+        data: {
+
+            labels: [
+                "Films dans les clusters",
+                "Films bruit"
+            ],
+
+            datasets: [{
+
+                data: [normalCount, noiseCount],
+
+                backgroundColor: [
+                    "#8b5cf6",
+                    "#f97316"
+                ],
+
+                borderColor: "#1b1e2c",
+                borderWidth: 4,
+                hoverOffset: 8
+
+            }]
+
+        },
+
+        options: {
+
+            responsive: true,
+            maintainAspectRatio: false,
+
+            cutout: "68%",
+
+            plugins: {
+
+                legend: {
+                    position: "bottom",
+                    labels: {
+                        padding: 20,
+                        usePointStyle: true
+                    }
+                }
+
+            }
+
+        }
+
+    });
+
+
+    // 2. Nombre de films par cluster
+
+    new Chart(document.getElementById("clusterChart"), {
+
+        type: "bar",
+
+        data: {
+
+            labels: clusterLabels,
+
+            datasets: [{
+
+                label: "Nombre de films",
+
+                data: clusterCounts,
+
+                backgroundColor: "#8b5cf6",
+
+                borderRadius: 6,
+
+                maxBarThickness: 35
+
+            }]
+
+        },
+
+        options: {
+
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+
+                x: {
+
+                    ticks: {
+                        maxRotation: 60,
+                        minRotation: 45
+                    },
+
+                    grid: {
+                        display: false
+                    }
+
+                },
+
+                y: {
+
+                    beginAtZero: true,
+
+                    ticks: {
+                        precision: 0
+                    },
+
+                    grid: {
+                        color: "rgba(255,255,255,0.06)"
+                    }
+
+                }
+
+            },
+
+            plugins: {
+
+                legend: {
+                    display: false
+                }
+
+            }
+
+        }
+
+    });
+
+
+    // 3. Top 10 des genres
+
+    new Chart(document.getElementById("genreChart"), {
+
+        type: "bar",
+
+        data: {
+
+            labels: genreLabels,
+
+            datasets: [{
+
+                label: "Nombre de films",
+
+                data: genreCounts,
+
+                backgroundColor: "#a78bfa",
+
+                borderRadius: 6,
+
+                maxBarThickness: 25
+
+            }]
+
+        },
+
+        options: {
+
+            indexAxis: "y",
+
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+
+                x: {
+
+                    beginAtZero: true,
+
+                    ticks: {
+                        precision: 0
+                    },
+
+                    grid: {
+                        color: "rgba(255,255,255,0.06)"
+                    }
+
+                },
+
+                y: {
+
+                    grid: {
+                        display: false
+                    }
+
+                }
+
+            },
+
+            plugins: {
+
+                legend: {
+                    display: false
+                }
+
+            }
+
+        }
+
+    });
+
+
+    // 4. Distribution des notes
+
+    new Chart(document.getElementById("ratingChart"), {
+
+        type: "bar",
+
+        data: {
+
+            labels: ratingLabels,
+
+            datasets: [{
+
+                label: "Nombre de films",
+
+                data: ratingCounts,
+
+                backgroundColor: "#10b981",
+
+                borderRadius: 6,
+
+                maxBarThickness: 35
+
+            }]
+
+        },
+
+        options: {
+
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+
+                x: {
+
+                    grid: {
+                        display: false
+                    }
+
+                },
+
+                y: {
+
+                    beginAtZero: true,
+
+                    ticks: {
+                        precision: 0
+                    },
+
+                    grid: {
+                        color: "rgba(255,255,255,0.06)"
+                    }
+
+                }
+
+            },
+
+            plugins: {
+
+                legend: {
+                    display: false
+                }
+
+            }
+
+        }
+
+    });
+
+</script>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

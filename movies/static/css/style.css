@@ -1,0 +1,71 @@
+
+/* =================================
+   MOVIEMIND - MISSING POSTER
+================================= */
+
+.poster-placeholder {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+
+    background:
+        radial-gradient(
+            circle at 50% 40%,
+            rgba(20, 184, 166, 0.2),
+            transparent 45%
+        ),
+        linear-gradient(145deg, #17212e, #090d16);
+
+    border: 1px solid rgba(45, 212, 191, 0.2);
+    border-radius: 10px;
+}
+
+.poster-placeholder::before {
+    content: "";
+    position: absolute;
+    inset: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+}
+
+.poster-glow {
+    position: absolute;
+    width: 65%;
+    aspect-ratio: 1;
+    background: rgba(45, 212, 191, 0.12);
+    filter: blur(45px);
+    border-radius: 50%;
+}
+
+.poster-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.poster-icon {
+    font-size: 55px;
+    filter: drop-shadow(
+        0 0 15px rgba(45, 212, 191, 0.4)
+    );
+}
+
+.poster-brand {
+    color: #5eead4;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 4px;
+}
+
+.poster-label {
+    color: #94a3b8;
+    font-size: 9px;
+    letter-spacing: 2px;
+}
