@@ -1,15 +1,26 @@
-
+import pandas as pd
 from django.shortcuts import render, get_object_or_404
 from django.db.models import Avg, Q, Count
 from django.core.paginator import Paginator
 
-from movies.models import Movie
+from movies.models import Movie, UserProfile
 from movies.services.clustering_service import run_clustering
 
 from movies.services.data_loader import load_movies_data
 from movies.services.preprocessing import preprocess_movies
 from movies.services.recommender import recommend_movies
-
+from movies.services import analytics as analytics_service
+from movies.services.collaborative_filtering import (
+    build_user_item_matrix,
+    calculate_user_similarity,
+    recommend_movies_collaborative
+)
+from movies.services.hybrid_recommender import recommend_hybrid
+from movies.services.ml_comparison import (
+    run_model_comparison,
+    compare_cluster_counts,
+    find_best_cluster_count
+)
 
 def dashboard(request):
     total_movies = Movie.objects.count()
@@ -330,5 +341,518 @@ def statistics(request):
     return render(
         request,
         "movies/statistics.html",
+        context
+    )
+
+
+
+def analytics(request):
+    """
+    Page d'analyse démographique et comportementale
+    des utilisateurs MovieLens.
+    """
+
+    # 1. Statistiques générales
+    general_stats = analytics_service.get_general_statistics()
+
+    # 2. Analyse démographique
+    gender_distribution = analytics_service.get_gender_distribution()
+    age_distribution = analytics_service.get_age_distribution()
+    occupation_distribution = analytics_service.get_occupation_distribution()
+
+    # 3. Analyse des évaluations
+    gender_ratings = analytics_service.get_average_rating_by_gender()
+    age_ratings = analytics_service.get_average_rating_by_age()
+
+    # 4. Préférences cinématographiques
+    genre_preferences = analytics_service.get_genre_preferences()
+    genre_gender = analytics_service.get_genre_preferences_by_gender()
+    genre_age = analytics_service.get_genre_preferences_by_age()
+
+    # 5. Analyse de l'activité des utilisateurs
+    activity_stats = analytics_service.get_user_activity_statistics()
+    activity_distribution = analytics_service.get_user_activity_distribution()
+
+    most_active_users = analytics_service.get_most_active_users(10)
+    least_active_users = analytics_service.get_least_active_users(10)
+
+    # 6. Préparer les données pour Chart.js
+    context = {
+        # Statistiques générales
+        "total_users": general_stats["total_users"],
+        "total_ratings": general_stats["total_ratings"],
+        "average_rating": round(
+            general_stats["average_rating"] or 0, 2
+        ),
+
+        # Répartition par sexe
+        "gender_labels": [
+            "Hommes" if item["gender"] == "M" else "Femmes"
+            for item in gender_distribution
+        ],
+        "gender_counts": [
+            item["total"] for item in gender_distribution
+        ],
+
+        # Répartition par âge
+        "age_labels": [
+            item["age_group"] for item in age_distribution
+        ],
+        "age_counts": [
+            item["total"] for item in age_distribution
+        ],
+
+        # Répartition par profession
+        "occupation_labels": [
+            item["occupation"]
+            for item in occupation_distribution[:10]
+        ],
+        "occupation_counts": [
+            item["total"]
+            for item in occupation_distribution[:10]
+        ],
+
+        # Notes moyennes selon le sexe
+        "rating_gender_labels": [
+            "Femmes" if item["user__gender"] == "F" else "Hommes"
+            for item in gender_ratings
+        ],
+        "rating_gender_values": [
+            round(item["average_rating"] or 0, 2)
+            for item in gender_ratings
+        ],
+
+        # Notes moyennes selon l'âge
+        "rating_age_labels": [
+            item["age_group"] for item in age_ratings
+        ],
+        "rating_age_values": [
+            round(item["average_rating"] or 0, 2)
+            for item in age_ratings
+        ],
+
+        # Préférences par genre
+        "genre_preferences": genre_preferences,
+
+        # Préférences par sexe
+        "genre_gender": genre_gender,
+
+        # Préférences par tranche d'âge
+        "genre_age": genre_age,
+
+        # Statistiques d'activité
+        "activity_stats": activity_stats,
+
+        # Répartition de l'activité
+        "activity_labels": [
+            item["activity_level"]
+            for item in activity_distribution
+        ],
+        "activity_counts": [
+            item["total_users"]
+            for item in activity_distribution
+        ],
+
+        # Utilisateurs les plus et les moins actifs
+        "most_active_users": most_active_users,
+        "least_active_users": least_active_users,
+    }
+
+    return render(
+        request,
+        "movies/analytics.html",
+        context
+    )
+
+
+
+def filtered_analytics(request):
+    """
+    Analyse interactive des évaluations selon
+    le profil démographique des utilisateurs.
+    """
+
+    gender = request.GET.get("gender", "")
+    min_age = request.GET.get("min_age", "")
+    max_age = request.GET.get("max_age", "")
+    occupation = request.GET.get("occupation", "")
+
+    # Validation des âges
+    try:
+        min_age = int(min_age) if min_age else None
+        max_age = int(max_age) if max_age else None
+
+        if min_age is not None and min_age < 0:
+            raise ValueError
+
+        if max_age is not None and max_age < 0:
+            raise ValueError
+
+        if (
+            min_age is not None
+            and max_age is not None
+            and min_age > max_age
+        ):
+            raise ValueError
+
+    except ValueError:
+        min_age = None
+        max_age = None
+
+    if gender not in ["", "M", "F"]:
+        gender = ""
+
+    if occupation and not UserProfile.objects.filter(
+        occupation=occupation
+    ).exists():
+        occupation = ""
+
+    results = analytics_service.get_filtered_rating_statistics(
+        gender=gender or None,
+        min_age=min_age,
+        max_age=max_age,
+        occupation=occupation or None
+    )
+
+    occupations = (
+        UserProfile.objects
+        .values_list("occupation", flat=True)
+        .distinct()
+        .order_by("occupation")
+    )
+
+    context = {
+        "results": results,
+        "gender": gender,
+        "min_age": min_age,
+        "max_age": max_age,
+        "occupation": occupation,
+        "occupations": occupations,
+    }
+
+    return render(
+        request,
+        "movies/filtered_analytics.html",
+        context
+    )
+
+
+def collaborative_recommendations(request):
+    """
+    Génère des recommandations personnalisées
+    avec User-Based Collaborative Filtering.
+    """
+
+    users = UserProfile.objects.order_by("user_id")
+
+    selected_user_id = request.GET.get("user_id", "")
+    selected_user = None
+    recommendations = []
+    error = None
+
+    if selected_user_id:
+        try:
+            selected_user_id = int(selected_user_id)
+
+            selected_user = UserProfile.objects.filter(
+                user_id=selected_user_id
+            ).first()
+
+            if selected_user is None:
+                error = "Utilisateur introuvable."
+
+            else:
+                # Construire la matrice User-Item
+                matrix = build_user_item_matrix()
+
+                if selected_user_id not in matrix.index:
+                    error = "Cet utilisateur ne possède aucune évaluation."
+
+                else:
+                    # Calculer les similarités
+                    similarity_df = calculate_user_similarity(matrix)
+
+                    # Générer les recommandations
+                    results = recommend_movies_collaborative(
+                        matrix=matrix,
+                        similarity_df=similarity_df,
+                        user_id=selected_user_id,
+                        k=10,
+                        n=10,
+                        min_support=5
+                    )
+
+                    # Vérifier que des recommandations existent
+                    if not results.empty:
+
+                        movie_ids = results["movie_id"].tolist()
+
+                        movies_by_id = {
+                            movie.movie_id: movie
+                            for movie in Movie.objects.filter(
+                                movie_id__in=movie_ids
+                            )
+                        }
+
+                        for _, row in results.iterrows():
+                            movie = movies_by_id.get(row["movie_id"])
+
+                            if movie:
+                                recommendations.append({
+                                    "movie": movie,
+                                    "predicted_rating": round(
+                                        float(row["predicted_rating"]), 2
+                                    ),
+                                    "neighbors_who_rated": int(
+                                        row["neighbors_who_rated"]
+                                    )
+                                })
+
+        except (ValueError, TypeError):
+            error = "Identifiant utilisateur invalide."
+
+    context = {
+        "users": users,
+        "selected_user": selected_user,
+        "recommendations": recommendations,
+        "error": error,
+    }
+
+    return render(
+        request,
+        "movies/recommendations.html",
+        context
+    )
+
+
+def hybrid_recommendations(request):
+    """
+    Génère des recommandations personnalisées
+    avec Hybrid Filtering.
+    """
+
+    users = UserProfile.objects.order_by("user_id")
+
+    selected_user_id = request.GET.get("user_id", "")
+    selected_user = None
+    recommendations = []
+    error = None
+
+    if selected_user_id:
+        try:
+            selected_user_id = int(selected_user_id)
+
+            selected_user = UserProfile.objects.filter(
+                user_id=selected_user_id
+            ).first()
+
+            if selected_user is None:
+                error = "Utilisateur introuvable."
+
+            else:
+                results = recommend_hybrid(
+                    user_id=selected_user_id,
+                    n=10,
+                    alpha=0.1,
+                    k=10,
+                    min_support=5
+                )
+
+                if results.empty:
+                    error = (
+                        "Aucune recommandation disponible "
+                        "pour cet utilisateur."
+                    )
+
+                else:
+                    movie_ids = results["movie_id"].astype(int).tolist()
+
+                    movies_by_id = {
+                        movie.movie_id: movie
+                        for movie in Movie.objects.filter(
+                            movie_id__in=movie_ids
+                        )
+                    }
+
+                    for _, row in results.iterrows():
+
+                        movie = movies_by_id.get(int(row["movie_id"]))
+
+                        if movie:
+                            recommendations.append({
+                                "movie": movie,
+                                "content_score": (
+                                    round(float(row["content_score"]), 3)
+                                    if pd.notna(row["content_score"])
+                                    else None
+                                ),
+                                "collaborative_score": (
+                                    round(float(row["collaborative_score"]), 3)
+                                    if pd.notna(row["collaborative_score"])
+                                    else None
+                                ),
+                                "hybrid_score": round(
+                                    float(row["hybrid_score"]), 3
+                                )
+                            })
+
+        except (ValueError, TypeError):
+            error = "Identifiant utilisateur invalide."
+
+    context = {
+        "users": users,
+        "selected_user": selected_user,
+        "recommendations": recommendations,
+        "error": error,
+    }
+
+    return render(
+        request,
+        "movies/hybrid_recommendations.html",
+        context
+    )
+
+
+def ml_comparison(request):
+    """
+    Page de comparaison des algorithmes de clustering
+    et d'optimisation de leurs hyperparamètres.
+    """
+
+    # 1. Comparaison des trois algorithmes
+    comparison = run_model_comparison(
+        eps=1.5,
+        min_samples=10,
+        n_clusters=23
+    )
+
+    # Identifier les meilleurs algorithmes selon chaque métrique
+    valid_results = [
+        result for result in comparison["results"]
+        if result["silhouette_score"] is not None
+    ]
+
+    best_silhouette = max(
+        valid_results,
+        key=lambda x: x["silhouette_score"]
+    ) if valid_results else None
+
+    best_davies_bouldin = min(
+        valid_results,
+        key=lambda x: x["davies_bouldin_score"]
+    ) if valid_results else None
+
+    best_calinski_harabasz = max(
+        valid_results,
+        key=lambda x: x["calinski_harabasz_score"]
+    ) if valid_results else None
+
+    # 2. Comparaison selon différentes valeurs de K
+    k_comparison = compare_cluster_counts(
+        k_values=(5, 10, 15, 20, 23, 25, 30)
+    )
+
+    optimization = None
+    error_message = None
+
+    # 3. Recherche automatique du meilleur K
+    if request.method == "POST":
+
+        model_name = request.POST.get(
+            "model_name",
+            "KMeans"
+        )
+
+        try:
+            max_k = int(request.POST.get("max_k", 40))
+
+            if model_name not in ["KMeans", "Agglomerative"]:
+                raise ValueError("Algorithme non valide.")
+
+            if not 3 <= max_k <= 80:
+                raise ValueError(
+                    "Le nombre maximal de clusters doit être "
+                    "compris entre 3 et 80."
+                )
+
+            optimization = find_best_cluster_count(
+                model_name=model_name,
+                k_values=range(2, max_k + 1)
+            )
+
+        except (ValueError, TypeError) as exception:
+            error_message = str(exception)
+
+    # 4. Préparer les données des graphiques
+
+    # Récupérer les différentes valeurs de K
+    k_values = sorted({
+        result["n_clusters_requested"]
+        for result in k_comparison
+    })
+
+    # Séparer les résultats des deux algorithmes
+    kmeans_results = {
+        result["n_clusters_requested"]: result["silhouette_score"]
+        for result in k_comparison
+        if result["model"] == "K-Means"
+    }
+
+    agglomerative_results = {
+        result["n_clusters_requested"]: result["silhouette_score"]
+        for result in k_comparison
+        if result["model"] == "Agglomerative"
+    }
+
+    chart_data = {
+        "algorithms": [
+            result["model"]
+            for result in comparison["results"]
+        ],
+
+        "silhouette": [
+            result["silhouette_score"]
+            for result in comparison["results"]
+        ],
+
+        "davies_bouldin": [
+            result["davies_bouldin_score"]
+            for result in comparison["results"]
+        ],
+
+        "execution_time": [
+            result["execution_time"]
+            for result in comparison["results"]
+        ],
+
+        # Comparaison selon K
+        "k_labels": k_values,
+
+        "kmeans_silhouette": [
+            kmeans_results.get(k)
+            for k in k_values
+        ],
+
+        "agglomerative_silhouette": [
+            agglomerative_results.get(k)
+            for k in k_values
+        ],
+    }
+
+    # 5. Préparer le contexte
+    context = {
+        "comparison": comparison,
+        "k_comparison": k_comparison,
+        "optimization": optimization,
+        "error_message": error_message,
+        "chart_data": chart_data,
+        "best_silhouette": best_silhouette,
+        "best_davies_bouldin": best_davies_bouldin,
+        "best_calinski_harabasz": best_calinski_harabasz,
+    }
+
+    return render(
+        request,
+        "movies/ml_comparison.html",
         context
     )

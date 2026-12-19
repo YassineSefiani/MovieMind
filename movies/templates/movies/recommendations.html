@@ -1,0 +1,373 @@
+
+{% extends "movies/base.html" %}
+
+{% block title %}MovieMind | Collaborative Recommendations{% endblock %}
+
+{% block extra_css %}
+<style>
+    .prediction {
+        color: #34d399;
+        font-weight: bold;
+        font-size: 18px;
+    }
+
+    .profile-info {
+        background: #242738;
+        border-radius: 10px;
+        padding: 18px;
+    }
+
+    .profile-label {
+        color: #9295a7;
+        font-size: 13px;
+    }
+
+    .profile-value {
+        font-weight: bold;
+        margin-top: 5px;
+    }
+
+    .form-select {
+        background-color: #242738;
+        color: white;
+        border: 1px solid #41445a;
+        padding: 12px;
+    }
+
+    .form-select:focus {
+        background-color: #242738;
+        color: white;
+        border-color: #8b5cf6;
+        box-shadow: 0 0 0 0.2rem rgba(139, 92, 246, 0.2);
+    }
+
+    .form-select option {
+        background: #242738;
+        color: white;
+    }
+
+    .btn-purple {
+        background: #8b5cf6;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        padding: 10px 18px;
+        text-decoration: none;
+    }
+
+    .btn-purple:hover {
+        background: #7c3aed;
+        color: white;
+    }
+
+    .btn-outline-purple {
+        border: 1px solid #8b5cf6;
+        color: #a78bfa;
+        border-radius: 8px;
+        text-decoration: none;
+        padding: 7px 12px;
+    }
+
+    .btn-outline-purple:hover {
+        background: #8b5cf6;
+        color: white;
+    }
+
+    .alert-custom {
+        background: #38252d;
+        color: #fca5a5;
+        border: 1px solid #713b4b;
+        border-radius: 10px;
+    }
+
+    @media (max-width: 768px) {
+        .movie-poster,
+        .poster-placeholder {
+            height: 220px;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<!-- HEADER -->
+<div class="mb-4">
+    <h1 class="page-title">
+        🤝 Collaborative Recommendations
+    </h1>
+
+    <p class="subtitle">
+        Découvrez des films adaptés aux préférences
+        d'utilisateurs ayant des goûts similaires.
+    </p>
+</div>
+
+<!-- USER SELECTION -->
+<div class="section-card">
+
+    <h4 class="mb-2">Sélectionner un utilisateur</h4>
+
+    <p class="subtitle">
+        Choisissez un profil MovieLens pour générer
+        des recommandations personnalisées.
+    </p>
+
+    <form method="GET"
+          action="{% url 'collaborative_recommendations' %}">
+
+        <div class="row align-items-end g-3">
+
+            <div class="col-md-8">
+
+                <label for="user_id" class="form-label">
+                    Utilisateur MovieLens
+                </label>
+
+                <select
+                    name="user_id"
+                    id="user_id"
+                    class="form-select"
+                    required
+                >
+
+                    <option value="">
+                        -- Sélectionner un utilisateur --
+                    </option>
+
+                    {% for user in users %}
+
+                        <option
+                            value="{{ user.user_id }}"
+                            {% if selected_user and selected_user.user_id == user.user_id %}
+                                selected
+                            {% endif %}
+                        >
+                            Utilisateur #{{ user.user_id }}
+                            — {{ user.age }} ans
+                            — {{ user.occupation }}
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <div class="col-md-4">
+
+                <button type="submit" class="btn-purple w-100">
+                    Générer les recommandations →
+                </button>
+
+            </div>
+
+        </div>
+
+    </form>
+
+</div>
+
+<!-- ERROR -->
+{% if error %}
+
+    <div class="alert alert-custom mt-4">
+        ⚠️ {{ error }}
+    </div>
+
+{% endif %}
+
+<!-- SELECTED USER -->
+{% if selected_user %}
+
+    <div class="section-card">
+
+        <h4 class="mb-3">
+            👤 Profil de l'utilisateur
+        </h4>
+
+        <div class="row g-3">
+
+            <div class="col-6 col-md-3">
+                <div class="profile-info">
+                    <div class="profile-label">
+                        Identifiant
+                    </div>
+                    <div class="profile-value purple">
+                        #{{ selected_user.user_id }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-md-3">
+                <div class="profile-info">
+                    <div class="profile-label">
+                        Âge
+                    </div>
+                    <div class="profile-value">
+                        {{ selected_user.age }} ans
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-md-3">
+                <div class="profile-info">
+                    <div class="profile-label">
+                        Genre
+                    </div>
+                    <div class="profile-value">
+                        {% if selected_user.gender == "M" %}
+                            Homme
+                        {% else %}
+                            Femme
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-md-3">
+                <div class="profile-info">
+                    <div class="profile-label">
+                        Profession
+                    </div>
+                    <div class="profile-value">
+                        {{ selected_user.occupation }}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- RECOMMENDATIONS -->
+    <div class="section-card">
+
+        <div class="d-flex justify-content-between
+                    align-items-center flex-wrap gap-3 mb-4">
+
+            <div>
+                <h4>🎬 Films recommandés</h4>
+
+                <p class="subtitle mb-0">
+                    Sélection personnalisée pour
+                    l'utilisateur #{{ selected_user.user_id }}
+                </p>
+            </div>
+
+            <span class="badge bg-success">
+                {{ recommendations|length }} recommandations
+            </span>
+
+        </div>
+
+        <div class="row g-3">
+
+            {% for item in recommendations %}
+
+                <div class="col-6 col-md-4 col-lg-3 col-xl-2">
+
+                    <div class="movie-card">
+
+                        {% if item.movie.poster_url %}
+
+                            <img
+                                src="{{ item.movie.poster_url }}"
+                                alt="Affiche de {{ item.movie.title }}"
+                                class="movie-poster"
+                                loading="lazy"
+                            >
+
+                        {% else %}
+
+                            <div class="poster-placeholder">
+                                🎬
+                            </div>
+
+                        {% endif %}
+
+                        <div class="movie-info">
+
+                            <div class="movie-title mb-2">
+                                {{ item.movie.title }}
+                            </div>
+
+                            <div class="movie-year mb-3">
+                                {{ item.movie.release_year|default:"Année inconnue" }}
+                            </div>
+
+                            <div class="mb-2">
+                                <div class="profile-label">
+                                    Note prédite
+                                </div>
+
+                                <div class="prediction">
+                                    ★ {{ item.predicted_rating }} / 5
+                                </div>
+                            </div>
+
+                            <div class="profile-label mb-3">
+                                👥 {{ item.neighbors_who_rated }}
+                                voisins ont noté ce film
+                            </div>
+
+                            <a
+                                href="{% url 'movie_detail' item.movie.movie_id %}"
+                                class="btn-outline-purple d-block text-center"
+                            >
+                                Voir le film
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            {% empty %}
+
+                <div class="col-12 text-center py-4">
+
+                    <h5>Aucune recommandation disponible</h5>
+
+                    <p class="subtitle">
+                        Le système n'a pas trouvé suffisamment
+                        de films correspondant aux critères
+                        pour cet utilisateur.
+                    </p>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+{% else %}
+
+    {% if not error %}
+
+        <div class="section-card text-center py-5">
+
+            <div style="font-size: 55px;">
+                🎥
+            </div>
+
+            <h4 class="mt-3">
+                Vos recommandations vous attendent
+            </h4>
+
+            <p class="subtitle mb-0">
+                Sélectionnez un utilisateur pour découvrir
+                des films susceptibles de lui plaire.
+            </p>
+
+        </div>
+
+    {% endif %}
+
+{% endif %}
+
+{% endblock %}

@@ -1,710 +1,425 @@
 
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% extends "movies/base.html" %}
 
-    <title>MovieMind | DBSCAN</title>
+{% block title %}MovieMind | DBSCAN{% endblock %}
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          rel="stylesheet">
+{% block extra_css %}
+<style>
+    .title-highlight {
+        color: #a78bfa;
+    }
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+    .panel {
+        background: #1b1e2c;
+        border: 1px solid #292c3d;
+        border-radius: 14px;
+        padding: 25px;
+        margin-top: 25px;
+    }
 
-        body {
-            background: #10111b;
-            color: #f5f5f7;
-            font-family: Arial, sans-serif;
-        }
+    .panel-title {
+        font-size: 20px;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
 
-        /* SIDEBAR */
+    .section-icon {
+        color: #a78bfa;
+        margin-right: 8px;
+    }
 
-        .sidebar {
-            min-height: 100vh;
-            background: #171925;
-            padding: 30px 20px;
-            border-right: 1px solid #292c3d;
-        }
+    /* PARAMETERS */
 
-        .brand {
-            color: #a78bfa;
-            font-size: 25px;
-            font-weight: bold;
-            margin-bottom: 40px;
-        }
+    .form-label {
+        color: #c4b5fd;
+        font-weight: 600;
+        margin-bottom: 10px;
+    }
 
-        .nav-link {
-            color: #a5a7b5;
-            padding: 12px;
-            border-radius: 8px;
-            margin-bottom: 8px;
-            transition: 0.2s;
-        }
+    .form-control {
+        background: #10111b;
+        border: 1px solid #383b50;
+        color: white;
+        padding: 13px;
+        border-radius: 8px;
+    }
 
-        .nav-link:hover,
-        .nav-link.active {
-            background: #292b40;
-            color: white;
-        }
+    .form-control:focus {
+        background: #10111b;
+        color: white;
+        border-color: #8b5cf6;
+        box-shadow: 0 0 0 0.2rem rgba(139, 92, 246, 0.15);
+    }
 
-        /* MAIN CONTENT */
+    .form-control::-webkit-inner-spin-button,
+    .form-control::-webkit-outer-spin-button {
+        opacity: 1;
+    }
 
-        .main-content {
-            padding: 35px;
-        }
+    .parameter-description {
+        color: #9295a7;
+        font-size: 13px;
+        margin-top: 9px;
+    }
 
+    .parameter-box {
+        background: #242738;
+        border: 1px solid #303348;
+        border-radius: 12px;
+        padding: 20px;
+        height: 100%;
+    }
+
+    /* BUTTON */
+
+    .btn-purple {
+        background: #8b5cf6;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        padding: 13px 22px;
+        font-weight: 600;
+        transition: 0.2s;
+    }
+
+    .btn-purple:hover {
+        background: #7c3aed;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    /* STATISTICS */
+
+    .panel .stat-card {
+        background: #242738;
+        border: 1px solid #303348;
+        border-radius: 12px;
+        padding: 22px;
+        height: 100%;
+        transition: 0.2s;
+    }
+
+    .panel .stat-card:hover {
+        border-color: #8b5cf6;
+        transform: translateY(-3px);
+    }
+
+    .stat-icon {
+        font-size: 23px;
+        margin-bottom: 15px;
+    }
+
+    .stat-label {
+        color: #9295a7;
+        font-size: 14px;
+    }
+
+    .stat-value {
+        font-size: 30px;
+        font-weight: bold;
+        margin-top: 10px;
+    }
+
+    .purple {
+        color: #a78bfa;
+    }
+
+    .green {
+        color: #34d399;
+    }
+
+    .orange {
+        color: #fb923c;
+    }
+
+    .blue {
+        color: #60a5fa;
+    }
+
+    /* ALERTS */
+
+    .alert-success {
+        background: #163c32;
+        color: #6ee7b7;
+        border: 1px solid #24634e;
+        border-radius: 10px;
+        padding: 16px 20px;
+    }
+
+    .alert-danger {
+        background: #48252c;
+        color: #fca5a5;
+        border: 1px solid #743640;
+        border-radius: 10px;
+        padding: 16px 20px;
+    }
+
+    /* RESULTS */
+
+    .result-description {
+        color: #9295a7;
+        font-size: 13px;
+        margin-top: 20px;
+    }
+
+    .result-indicator {
+        display: inline-block;
+        background: rgba(139, 92, 246, 0.12);
+        color: #c4b5fd;
+        padding: 7px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        margin-bottom: 20px;
+    }
+
+    @media (max-width: 768px) {
         .page-title {
-            font-size: 30px;
-            font-weight: bold;
-            margin-bottom: 10px;
-        }
-
-        .title-highlight {
-            color: #a78bfa;
-        }
-
-        .subtitle {
-            color: #9295a7;
-        }
-
-        /* PANELS */
-
-        .panel {
-            background: #1b1e2c;
-            border: 1px solid #292c3d;
-            border-radius: 14px;
-            padding: 25px;
-            margin-top: 25px;
-        }
-
-        .panel-title {
-            font-size: 20px;
-            font-weight: bold;
-            margin-bottom: 10px;
-        }
-
-        .section-icon {
-            color: #a78bfa;
-            margin-right: 8px;
-        }
-
-        /* PARAMETERS */
-
-        .form-label {
-            color: #c4b5fd;
-            font-weight: 600;
-            margin-bottom: 10px;
-        }
-
-        .form-control {
-            background: #10111b;
-            border: 1px solid #383b50;
-            color: white;
-            padding: 13px;
-            border-radius: 8px;
-        }
-
-        .form-control:focus {
-            background: #10111b;
-            color: white;
-            border-color: #8b5cf6;
-            box-shadow: 0 0 0 0.2rem rgba(139, 92, 246, 0.15);
-        }
-
-        .form-control::-webkit-inner-spin-button,
-        .form-control::-webkit-outer-spin-button {
-            opacity: 1;
-        }
-
-        .parameter-description {
-            color: #9295a7;
-            font-size: 13px;
-            margin-top: 9px;
-        }
-
-        .parameter-box {
-            background: #242738;
-            border: 1px solid #303348;
-            border-radius: 12px;
-            padding: 20px;
-            height: 100%;
-        }
-
-        /* BUTTON */
-
-        .btn-purple {
-            background: #8b5cf6;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            padding: 13px 22px;
-            font-weight: 600;
-            transition: 0.2s;
-        }
-
-        .btn-purple:hover {
-            background: #7c3aed;
-            color: white;
-            transform: translateY(-2px);
-        }
-
-        /* STATISTICS */
-
-        .stat-card {
-            background: #242738;
-            border: 1px solid #303348;
-            border-radius: 12px;
-            padding: 22px;
-            height: 100%;
-            transition: 0.2s;
-        }
-
-        .stat-card:hover {
-            border-color: #8b5cf6;
-            transform: translateY(-3px);
-        }
-
-        .stat-icon {
-            font-size: 23px;
-            margin-bottom: 15px;
-        }
-
-        .stat-label {
-            color: #9295a7;
-            font-size: 14px;
+            font-size: 25px;
         }
 
         .stat-value {
-            font-size: 30px;
-            font-weight: bold;
-            margin-top: 10px;
+            font-size: 26px;
         }
-
-        .purple {
-            color: #a78bfa;
-        }
-
-        .green {
-            color: #34d399;
-        }
-
-        .orange {
-            color: #fb923c;
-        }
-
-        .blue {
-            color: #60a5fa;
-        }
-
-        /* ALERTS */
-
-        .alert-success {
-            background: #163c32;
-            color: #6ee7b7;
-            border: 1px solid #24634e;
-            border-radius: 10px;
-            padding: 16px 20px;
-        }
-
-        .alert-danger {
-            background: #48252c;
-            color: #fca5a5;
-            border: 1px solid #743640;
-            border-radius: 10px;
-            padding: 16px 20px;
-        }
-
-        /* RESULTS */
-
-        .result-label {
-            color: #9295a7;
-            font-size: 13px;
-            margin-bottom: 5px;
-        }
-
-        .result-description {
-            color: #9295a7;
-            font-size: 13px;
-            margin-top: 20px;
-        }
-
-        .result-indicator {
-            display: inline-block;
-            background: rgba(139, 92, 246, 0.12);
-            color: #c4b5fd;
-            padding: 7px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            margin-bottom: 20px;
-        }
-
-        /* FOOTER */
-
-        footer {
-            color: #777b8e;
-            font-size: 13px;
-            border-top: 1px solid #292c3d;
-            padding-top: 20px;
-        }
-
-        @media (max-width: 768px) {
-
-            .sidebar {
-                min-height: auto;
-            }
-
-            .main-content {
-                padding: 20px;
-            }
-
-            .page-title {
-                font-size: 25px;
-            }
-
-            .stat-value {
-                font-size: 26px;
-            }
-
-        }
-    </style>
-</head>
-
-<body>
-
-<div class="container-fluid">
-
-    <div class="row">
-
-        <!-- SIDEBAR -->
-
-        <aside class="col-md-2 sidebar">
-
-            <div class="brand">
-                🎬 MovieMind
-            </div>
-
-            <nav>
-
-                <a href="{% url 'dashboard' %}" class="nav-link">
-                    🏠 Dashboard
-                </a>
-
-                <a href="{% url 'movie_list' %}" class="nav-link">
-                    🎞️ Catalogue
-                </a>
-
-                <a href="{% url 'clustering' %}" class="nav-link active">
-                    🧠 DBSCAN
-                </a>
-
-                <a href="{% url 'statistics' %}" class="nav-link">
-                    📊 Statistiques
-                </a>
-
-            </nav>
-
-        </aside>
+    }
+</style>
+{% endblock %}
 
 
-        <!-- MAIN CONTENT -->
+{% block content %}
 
-        <main class="col-md-10 main-content">
+<!-- HEADER -->
 
-            <!-- HEADER -->
+<div class="mb-4">
 
-            <div class="mb-4">
+    <h1 class="page-title">
+        Clustering <span class="title-highlight">DBSCAN</span>
+    </h1>
 
-                <h1 class="page-title">
-                    Clustering <span class="title-highlight">DBSCAN</span>
-                </h1>
+    <p class="subtitle">
+        Configurez et lancez l'algorithme de clustering
+        sur les films MovieLens.
+    </p>
 
-                <p class="subtitle">
-                    Configurez et lancez l'algorithme de clustering
-                    sur les films MovieLens.
-                </p>
+    <span class="result-indicator">
+        🧠 Algorithme de clustering basé sur la densité
+    </span>
 
-                <span class="result-indicator">
-                    🧠 Algorithme de clustering basé sur la densité
-                </span>
+</div>
+
+
+<!-- PARAMETERS -->
+
+<div class="panel">
+
+    <h4 class="panel-title">
+        ⚙️ Paramètres de l'algorithme
+    </h4>
+
+    <p class="subtitle mb-4">
+        Modifiez les paramètres pour observer leur impact
+        sur les groupes de films.
+    </p>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        <div class="row g-4">
+
+            <!-- EPS -->
+
+            <div class="col-md-6">
+
+                <div class="parameter-box">
+
+                    <label class="form-label" for="eps">
+                        Epsilon (eps)
+                    </label>
+
+                    <input
+                        type="number"
+                        class="form-control"
+                        id="eps"
+                        name="eps"
+                        value="{{ eps }}"
+                        min="0.01"
+                        step="0.1"
+                        required
+                    >
+
+                    <div class="parameter-description">
+                        Rayon du voisinage de chaque point.
+                        Détermine la distance maximale entre
+                        deux films pour être considérés voisins.
+                    </div>
+
+                </div>
 
             </div>
 
 
-            <!-- PARAMETERS -->
+            <!-- MIN SAMPLES -->
 
-            <div class="panel">
+            <div class="col-md-6">
 
-                <h4 class="panel-title">
-                    ⚙️ Paramètres de l'algorithme
-                </h4>
+                <div class="parameter-box">
 
-                <p class="subtitle mb-4">
-                    Modifiez les paramètres pour observer leur impact
-                    sur les groupes de films.
-                </p>
+                    <label class="form-label" for="min_samples">
+                        Nombre minimum de points
+                    </label>
 
-                <form method="POST">
+                    <input
+                        type="number"
+                        class="form-control"
+                        id="min_samples"
+                        name="min_samples"
+                        value="{{ min_samples }}"
+                        min="2"
+                        step="1"
+                        required
+                    >
 
-                    {% csrf_token %}
-
-                    <div class="row g-4">
-
-                        <!-- EPS -->
-
-                        <div class="col-md-6">
-
-                            <div class="parameter-box">
-
-                                <label class="form-label" for="eps">
-                                    Epsilon (eps)
-                                </label>
-
-                                <input
-                                    type="number"
-                                    class="form-control"
-                                    id="eps"
-                                    name="eps"
-                                    value="{{ eps }}"
-                                    min="0.01"
-                                    step="0.1"
-                                    required
-                                >
-
-                                <div class="parameter-description">
-                                    Rayon du voisinage de chaque point.
-                                    Détermine la distance maximale entre
-                                    deux films pour être considérés voisins.
-                                </div>
-
-                            </div>
-
-                        </div>
-
-
-                        <!-- MIN SAMPLES -->
-
-                        <div class="col-md-6">
-
-                            <div class="parameter-box">
-
-                                <label class="form-label" for="min_samples">
-                                    Nombre minimum de points
-                                </label>
-
-                                <input
-                                    type="number"
-                                    class="form-control"
-                                    id="min_samples"
-                                    name="min_samples"
-                                    value="{{ min_samples }}"
-                                    min="2"
-                                    step="1"
-                                    required
-                                >
-
-                                <div class="parameter-description">
-                                    Nombre minimum de points nécessaires
-                                    pour former une région dense.
-                                </div>
-
-                            </div>
-
-                        </div>
-
+                    <div class="parameter-description">
+                        Nombre minimum de points nécessaires
+                        pour former une région dense.
                     </div>
 
+                </div>
 
-                    <button type="submit" class="btn-purple mt-4">
-                        ▶ Lancer DBSCAN
-                    </button>
+            </div>
 
-                </form>
+        </div>
+
+
+        <button type="submit" class="btn-purple mt-4">
+            ▶ Lancer DBSCAN
+        </button>
+
+    </form>
+
+</div>
+
+
+<!-- ERROR -->
+
+{% if error %}
+
+    <div class="alert alert-danger mt-4">
+        ⚠️ {{ error }}
+    </div>
+
+{% endif %}
+
+
+<!-- NEW RESULTS -->
+
+{% if results %}
+
+    <div class="alert alert-success mt-4">
+
+        <strong>✓ Analyse terminée !</strong>
+
+        Les résultats ont été enregistrés
+        dans la base de données.
+
+    </div>
+
+
+    <div class="panel">
+
+        <h4 class="panel-title mb-2">
+            📈 Résultats de la dernière analyse
+        </h4>
+
+        <p class="subtitle mb-4">
+            Résultats obtenus après l'exécution de DBSCAN.
+        </p>
+
+
+        <div class="row g-3">
+
+            <!-- CLUSTERS -->
+
+            <div class="col-md-4">
+
+                <div class="stat-card">
+
+                    <div class="stat-icon">🧩</div>
+
+                    <div class="stat-label">
+                        Clusters détectés
+                    </div>
+
+                    <div class="stat-value purple">
+                        {{ results.n_clusters }}
+                    </div>
+
+                </div>
 
             </div>
 
 
-            <!-- ERROR -->
+            <!-- NOISE -->
 
-            {% if error %}
+            <div class="col-md-4">
 
-                <div class="alert alert-danger mt-4">
+                <div class="stat-card">
 
-                    ⚠️ {{ error }}
+                    <div class="stat-icon">⚠️</div>
+
+                    <div class="stat-label">
+                        Films considérés comme bruit
+                    </div>
+
+                    <div class="stat-value orange">
+                        {{ results.n_noise }}
+                    </div>
 
                 </div>
 
-            {% endif %}
+            </div>
 
 
-            <!-- NEW RESULTS -->
+            <!-- NOISE PERCENTAGE -->
 
-            {% if results %}
+            <div class="col-md-4">
 
-                <div class="alert alert-success mt-4">
+                <div class="stat-card">
 
-                    <strong>✓ Analyse terminée !</strong>
+                    <div class="stat-icon">📉</div>
 
-                    Les résultats ont été enregistrés
-                    dans la base de données.
+                    <div class="stat-label">
+                        Pourcentage de bruit
+                    </div>
+
+                    <div class="stat-value blue">
+                        {{ results.noise_percentage }} %
+                    </div>
 
                 </div>
 
-
-                <div class="panel">
-
-                    <h4 class="panel-title mb-2">
-                        📈 Résultats de la dernière analyse
-                    </h4>
-
-                    <p class="subtitle mb-4">
-                        Résultats obtenus après l'exécution de DBSCAN.
-                    </p>
+            </div>
 
 
-                    <div class="row g-3">
+            <!-- SILHOUETTE -->
 
-                        <!-- CLUSTERS -->
+            <div class="col-md-4">
 
-                        <div class="col-md-4">
+                <div class="stat-card">
 
-                            <div class="stat-card">
+                    <div class="stat-icon">🎯</div>
 
-                                <div class="stat-icon">
-                                    🧩
-                                </div>
-
-                                <div class="stat-label">
-                                    Clusters détectés
-                                </div>
-
-                                <div class="stat-value purple">
-                                    {{ results.n_clusters }}
-                                </div>
-
-                            </div>
-
-                        </div>
-
-
-                        <!-- NOISE -->
-
-                        <div class="col-md-4">
-
-                            <div class="stat-card">
-
-                                <div class="stat-icon">
-                                    ⚠️
-                                </div>
-
-                                <div class="stat-label">
-                                    Films considérés comme bruit
-                                </div>
-
-                                <div class="stat-value orange">
-                                    {{ results.n_noise }}
-                                </div>
-
-                            </div>
-
-                        </div>
-
-
-                        <!-- NOISE PERCENTAGE -->
-
-                        <div class="col-md-4">
-
-                            <div class="stat-card">
-
-                                <div class="stat-icon">
-                                    📉
-                                </div>
-
-                                <div class="stat-label">
-                                    Pourcentage de bruit
-                                </div>
-
-                                <div class="stat-value blue">
-                                    {{ results.noise_percentage }} %
-                                </div>
-
-                            </div>
-
-                        </div>
-
-
-                        <!-- SILHOUETTE -->
-
-                        <div class="col-md-4">
-
-                            <div class="stat-card">
-
-                                <div class="stat-icon">
-                                    🎯
-                                </div>
-
-                                <div class="stat-label">
-                                    Silhouette Score
-                                </div>
-
-                                <div class="stat-value green">
-
-                                    {% if results.silhouette_score != None %}
-                                        {{ results.silhouette_score|floatformat:4 }}
-                                    {% else %}
-                                        N/A
-                                    {% endif %}
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-
-                        <!-- EPS -->
-
-                        <div class="col-md-4">
-
-                            <div class="stat-card">
-
-                                <div class="stat-icon">
-                                    📏
-                                </div>
-
-                                <div class="stat-label">
-                                    Epsilon
-                                </div>
-
-                                <div class="stat-value">
-                                    {{ results.eps }}
-                                </div>
-
-                            </div>
-
-                        </div>
-
-
-                        <!-- MIN SAMPLES -->
-
-                        <div class="col-md-4">
-
-                            <div class="stat-card">
-
-                                <div class="stat-icon">
-                                    🔢
-                                </div>
-
-                                <div class="stat-label">
-                                    Min Samples
-                                </div>
-
-                                <div class="stat-value">
-                                    {{ results.min_samples }}
-                                </div>
-
-                            </div>
-
-                        </div>
-
+                    <div class="stat-label">
+                        Silhouette Score
                     </div>
 
+                    <div class="stat-value green">
 
-                    <p class="result-description">
-
-                        ✓ {{ results.updated_movies }} films ont été
-                        mis à jour dans la base de données.
-
-                    </p>
-
-                </div>
-
-            {% endif %}
-
-
-            <!-- DATABASE STATUS -->
-
-            <div class="panel">
-
-                <h4 class="panel-title mb-2">
-                    🗄️ État actuel de la base de données
-                </h4>
-
-                <p class="subtitle mb-4">
-                    Résumé des résultats de clustering actuellement enregistrés.
-                </p>
-
-
-                <div class="row g-3">
-
-                    <!-- ANALYZED MOVIES -->
-
-                    <div class="col-md-4">
-
-                        <div class="stat-card">
-
-                            <div class="stat-icon">
-                                🎞️
-                            </div>
-
-                            <div class="stat-label">
-                                Films analysés
-                            </div>
-
-                            <div class="stat-value purple">
-                                {{ analyzed_movies }}
-                            </div>
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- CLUSTERS -->
-
-                    <div class="col-md-4">
-
-                        <div class="stat-card">
-
-                            <div class="stat-icon">
-                                🧩
-                            </div>
-
-                            <div class="stat-label">
-                                Clusters enregistrés
-                            </div>
-
-                            <div class="stat-value green">
-                                {{ total_clusters }}
-                            </div>
-
-                        </div>
-
-                    </div>
-
-
-                    <!-- NOISE -->
-
-                    <div class="col-md-4">
-
-                        <div class="stat-card">
-
-                            <div class="stat-icon">
-                                ⚠️
-                            </div>
-
-                            <div class="stat-label">
-                                Films bruit
-                            </div>
-
-                            <div class="stat-value orange">
-                                {{ noise_movies }}
-                            </div>
-
-                        </div>
+                        {% if results.silhouette_score != None %}
+                            {{ results.silhouette_score|floatformat:4 }}
+                        {% else %}
+                            N/A
+                        {% endif %}
 
                     </div>
 
@@ -713,19 +428,139 @@
             </div>
 
 
-            <!-- FOOTER -->
+            <!-- EPS -->
 
-            <footer class="text-center mt-5">
+            <div class="col-md-4">
 
-                MovieMind © 2026 — Projet de statistiques et probabilités
+                <div class="stat-card">
 
-            </footer>
+                    <div class="stat-icon">📏</div>
 
-        </main>
+                    <div class="stat-label">
+                        Epsilon
+                    </div>
+
+                    <div class="stat-value">
+                        {{ results.eps }}
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- MIN SAMPLES -->
+
+            <div class="col-md-4">
+
+                <div class="stat-card">
+
+                    <div class="stat-icon">🔢</div>
+
+                    <div class="stat-label">
+                        Min Samples
+                    </div>
+
+                    <div class="stat-value">
+                        {{ results.min_samples }}
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <p class="result-description">
+            ✓ {{ results.updated_movies }} films ont été
+            mis à jour dans la base de données.
+        </p>
+
+    </div>
+
+{% endif %}
+
+
+<!-- DATABASE STATUS -->
+
+<div class="panel">
+
+    <h4 class="panel-title mb-2">
+        🗄️ État actuel de la base de données
+    </h4>
+
+    <p class="subtitle mb-4">
+        Résumé des résultats de clustering actuellement enregistrés.
+    </p>
+
+
+    <div class="row g-3">
+
+        <!-- ANALYZED MOVIES -->
+
+        <div class="col-md-4">
+
+            <div class="stat-card">
+
+                <div class="stat-icon">🎞️</div>
+
+                <div class="stat-label">
+                    Films analysés
+                </div>
+
+                <div class="stat-value purple">
+                    {{ analyzed_movies }}
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- CLUSTERS -->
+
+        <div class="col-md-4">
+
+            <div class="stat-card">
+
+                <div class="stat-icon">🧩</div>
+
+                <div class="stat-label">
+                    Clusters enregistrés
+                </div>
+
+                <div class="stat-value green">
+                    {{ total_clusters }}
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- NOISE -->
+
+        <div class="col-md-4">
+
+            <div class="stat-card">
+
+                <div class="stat-icon">⚠️</div>
+
+                <div class="stat-label">
+                    Films bruit
+                </div>
+
+                <div class="stat-value orange">
+                    {{ noise_movies }}
+                </div>
+
+            </div>
+
+        </div>
 
     </div>
 
 </div>
 
-</body>
-</html>
+{% endblock %}

@@ -1,0 +1,1089 @@
+
+{% extends "movies/base.html" %}
+
+{% block title %}MovieMind | ML Comparison Lab{% endblock %}
+
+{% block extra_css %}
+<style>
+    .comparison-card {
+        background: #1b1e2c;
+        border-radius: 12px;
+        padding: 22px;
+        height: 100%;
+        border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .comparison-card h5 {
+        color: #a78bfa;
+        margin-bottom: 15px;
+    }
+
+    .metric-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #ffffff;
+    }
+
+    .metric-label {
+        color: #a0a5b5;
+        font-size: 0.85rem;
+    }
+
+    .section-heading {
+        color: #ffffff;
+        font-weight: 600;
+        margin-bottom: 18px;
+    }
+
+    .lab-section {
+        margin-top: 30px;
+    }
+
+    .table-container {
+        background: #1b1e2c;
+        border-radius: 12px;
+        padding: 20px;
+        overflow-x: auto;
+    }
+
+    .table {
+        --bs-table-bg: transparent;
+        --bs-table-color: #e5e7eb;
+        --bs-table-border-color: #34384a;
+        margin-bottom: 0;
+    }
+
+    .table thead th {
+        color: #a78bfa;
+        white-space: nowrap;
+    }
+
+    .table tbody td {
+        vertical-align: middle;
+    }
+
+    .best-result {
+        color: #4ade80;
+        font-weight: 700;
+    }
+
+    .optimization-form {
+        background: #1b1e2c;
+        border-radius: 12px;
+        padding: 25px;
+    }
+
+    .form-label {
+        color: #e5e7eb;
+    }
+
+    .form-control,
+    .form-select {
+        background-color: #272b3b;
+        color: white;
+        border: 1px solid #41465b;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        background-color: #272b3b;
+        color: white;
+        border-color: #a78bfa;
+        box-shadow: none;
+    }
+
+    .form-select option {
+        background: #272b3b;
+    }
+
+    .btn-lab {
+        background: #8b5cf6;
+        color: white;
+        border: none;
+    }
+
+    .btn-lab:hover {
+        background: #7c3aed;
+        color: white;
+    }
+
+    .result-box {
+        background: #272b3b;
+        border-radius: 10px;
+        padding: 18px;
+        height: 100%;
+    }
+
+    .result-box h6 {
+        color: #a78bfa;
+    }
+
+    /* Best algorithm analysis */
+
+    .best-algorithm-card {
+        background: #1b1e2c;
+        border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 12px;
+        padding: 22px;
+        height: 100%;
+    }
+
+    .best-algorithm-card h5 {
+        color: #a78bfa;
+        font-size: 15px;
+        margin-bottom: 15px;
+    }
+
+    .best-algorithm-card .metric-value {
+        font-size: 1.35rem;
+        margin-bottom: 8px;
+    }
+
+    .best-algorithm-card .metric-label {
+        margin-bottom: 0;
+    }
+
+    .best-score {
+        color: #4ade80;
+        font-weight: 700;
+    }
+
+    /* Charts */
+
+    .chart-section {
+        margin-top: 30px;
+    }
+
+    .chart-card {
+        background: #1b1e2c;
+        border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 12px;
+        padding: 22px;
+        height: 100%;
+    }
+
+    .chart-card h5 {
+        color: #a78bfa;
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 20px;
+    }
+
+    .chart-wrapper {
+        position: relative;
+        height: 280px;
+        width: 100%;
+    }
+
+    .chart-description {
+        color: #a0a5b5;
+        font-size: 0.82rem;
+        margin-top: 12px;
+    }
+
+    @media (max-width: 768px) {
+        .chart-wrapper {
+            height: 240px;
+        }
+
+        .table-container {
+            padding: 12px;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<div class="page-title">ML Comparison Lab</div>
+
+<p class="subtitle">
+    Compare machine learning clustering algorithms and evaluate
+    their performance on the MovieLens dataset.
+</p>
+
+
+<!-- GENERAL INFORMATION -->
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-4">
+        <div class="comparison-card">
+            <div class="metric-label">Dataset</div>
+            <div class="metric-value">
+                {{ comparison.total_movies }}
+            </div>
+            <div class="metric-label">Movies analyzed</div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="comparison-card">
+            <div class="metric-label">Algorithms</div>
+            <div class="metric-value">3</div>
+            <div class="metric-label">Clustering algorithms</div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="comparison-card">
+            <div class="metric-label">Evaluation metrics</div>
+            <div class="metric-value">3</div>
+            <div class="metric-label">Quality metrics</div>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- BEST ALGORITHM ANALYSIS -->
+
+<div class="lab-section">
+
+    <h4 class="section-heading">
+        <i class="bi bi-trophy me-2"></i>
+        Best Algorithm Analysis
+    </h4>
+
+    <div class="row g-3">
+
+        <!-- Best Silhouette -->
+
+        <div class="col-md-4">
+            <div class="best-algorithm-card">
+
+                <h5>
+                    <i class="bi bi-bullseye me-2"></i>
+                    Best Silhouette Score
+                </h5>
+
+                {% if best_silhouette %}
+
+                    <div class="metric-value best-score">
+                        {{ best_silhouette.model }}
+                    </div>
+
+                    <p class="metric-label">
+                        Score:
+                        {{ best_silhouette.silhouette_score }}
+                    </p>
+
+                {% else %}
+
+                    <div class="metric-value">N/A</div>
+                    <p class="metric-label">No valid result available.</p>
+
+                {% endif %}
+
+                <p class="chart-description">
+                    Higher values indicate better-defined and more
+                    separated clusters.
+                </p>
+
+            </div>
+        </div>
+
+
+        <!-- Best Davies-Bouldin -->
+
+        <div class="col-md-4">
+            <div class="best-algorithm-card">
+
+                <h5>
+                    <i class="bi bi-diagram-3 me-2"></i>
+                    Best Davies-Bouldin Score
+                </h5>
+
+                {% if best_davies_bouldin %}
+
+                    <div class="metric-value best-score">
+                        {{ best_davies_bouldin.model }}
+                    </div>
+
+                    <p class="metric-label">
+                        Score:
+                        {{ best_davies_bouldin.davies_bouldin_score }}
+                    </p>
+
+                {% else %}
+
+                    <div class="metric-value">N/A</div>
+                    <p class="metric-label">No valid result available.</p>
+
+                {% endif %}
+
+                <p class="chart-description">
+                    Lower values indicate more compact and better-separated
+                    clusters.
+                </p>
+
+            </div>
+        </div>
+
+
+        <!-- Best Calinski-Harabasz -->
+
+        <div class="col-md-4">
+            <div class="best-algorithm-card">
+
+                <h5>
+                    <i class="bi bi-bar-chart-line me-2"></i>
+                    Best Calinski-Harabasz Score
+                </h5>
+
+                {% if best_calinski_harabasz %}
+
+                    <div class="metric-value best-score">
+                        {{ best_calinski_harabasz.model }}
+                    </div>
+
+                    <p class="metric-label">
+                        Score:
+                        {{ best_calinski_harabasz.calinski_harabasz_score }}
+                    </p>
+
+                {% else %}
+
+                    <div class="metric-value">N/A</div>
+                    <p class="metric-label">No valid result available.</p>
+
+                {% endif %}
+
+                <p class="chart-description">
+                    Higher values indicate better separation between
+                    clusters compared to their internal dispersion.
+                </p>
+
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- 1. ALGORITHM COMPARISON -->
+
+<div class="lab-section">
+
+    <h4 class="section-heading">
+        1. Algorithm Comparison
+    </h4>
+
+    <div class="table-container">
+
+        <div class="table-responsive">
+            <table class="table table-hover">
+
+                <thead>
+                    <tr>
+                        <th>Algorithm</th>
+                        <th>Clusters</th>
+                        <th>Silhouette ↑</th>
+                        <th>Davies-Bouldin ↓</th>
+                        <th>Calinski-Harabasz ↑</th>
+                        <th>Noise (%)</th>
+                        <th>Time (s)</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for result in comparison.results %}
+                    <tr>
+                        <td><strong>{{ result.model }}</strong></td>
+                        <td>{{ result.n_clusters }}</td>
+
+                        <td>
+                            {{ result.silhouette_score|default:"N/A" }}
+                        </td>
+
+                        <td>
+                            {{ result.davies_bouldin_score|default:"N/A" }}
+                        </td>
+
+                        <td>
+                            {{ result.calinski_harabasz_score|default:"N/A" }}
+                        </td>
+
+                        <td>{{ result.noise_percentage }}%</td>
+
+                        <td>{{ result.execution_time }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- 2. VISUAL PERFORMANCE COMPARISON -->
+
+<div class="chart-section">
+
+    <h4 class="section-heading">
+        <i class="bi bi-bar-chart-line me-2"></i>
+        Visual Performance Comparison
+    </h4>
+
+    <div class="row g-4">
+
+        <!-- Silhouette Score -->
+
+        <div class="col-lg-6">
+            <div class="chart-card">
+
+                <h5>
+                    <i class="bi bi-bullseye me-2"></i>
+                    Silhouette Score
+                </h5>
+
+                <div class="chart-wrapper">
+                    <canvas id="silhouetteChart"></canvas>
+                </div>
+
+                <p class="chart-description">
+                    Higher values indicate better-defined and more
+                    separated clusters.
+                </p>
+
+            </div>
+        </div>
+
+
+        <!-- Davies-Bouldin -->
+
+        <div class="col-lg-6">
+            <div class="chart-card">
+
+                <h5>
+                    <i class="bi bi-diagram-3 me-2"></i>
+                    Davies-Bouldin Index
+                </h5>
+
+                <div class="chart-wrapper">
+                    <canvas id="daviesChart"></canvas>
+                </div>
+
+                <p class="chart-description">
+                    Lower values indicate better cluster separation
+                    and compactness.
+                </p>
+
+            </div>
+        </div>
+
+
+        <!-- Execution Time -->
+
+        <div class="col-lg-6">
+            <div class="chart-card">
+
+                <h5>
+                    <i class="bi bi-stopwatch me-2"></i>
+                    Execution Time
+                </h5>
+
+                <div class="chart-wrapper">
+                    <canvas id="timeChart"></canvas>
+                </div>
+
+                <p class="chart-description">
+                    Compares the computational time required by
+                    each clustering algorithm.
+                </p>
+
+            </div>
+        </div>
+
+
+        <!-- K Comparison -->
+
+        <div class="col-lg-6">
+            <div class="chart-card">
+
+                <h5>
+                    <i class="bi bi-graph-up me-2"></i>
+                    Silhouette Score According to K
+                </h5>
+
+                <div class="chart-wrapper">
+                    <canvas id="kChart"></canvas>
+                </div>
+
+                <p class="chart-description">
+                    Shows how the Silhouette Score changes
+                    according to the requested number of clusters.
+                </p>
+
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- Chart Data -->
+
+{{ chart_data|json_script:"chart-data" }}
+
+
+<!-- 3. NUMBER OF CLUSTERS COMPARISON -->
+
+<div class="lab-section">
+
+    <h4 class="section-heading">
+        3. Number of Clusters Comparison
+    </h4>
+
+    <div class="table-container">
+
+        <div class="table-responsive">
+            <table class="table table-hover">
+
+                <thead>
+                    <tr>
+                        <th>Algorithm</th>
+                        <th>K requested</th>
+                        <th>Silhouette ↑</th>
+                        <th>Davies-Bouldin ↓</th>
+                        <th>Calinski-Harabasz ↑</th>
+                        <th>Execution time</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for result in k_comparison %}
+                    <tr>
+                        <td>{{ result.model }}</td>
+                        <td>{{ result.n_clusters_requested }}</td>
+
+                        <td>
+                            {{ result.silhouette_score|default:"N/A" }}
+                        </td>
+
+                        <td>
+                            {{ result.davies_bouldin_score|default:"N/A" }}
+                        </td>
+
+                        <td>
+                            {{ result.calinski_harabasz_score|default:"N/A" }}
+                        </td>
+
+                        <td>{{ result.execution_time }} s</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- 4. HYPERPARAMETER OPTIMIZATION -->
+
+<div class="lab-section">
+
+    <h4 class="section-heading">
+        4. Hyperparameter Optimization
+    </h4>
+
+    <div class="optimization-form">
+
+        <p class="subtitle">
+            Find the best number of clusters according to different
+            evaluation metrics.
+        </p>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <div class="row g-3 align-items-end">
+
+                <div class="col-md-5">
+
+                    <label class="form-label">
+                        Clustering algorithm
+                    </label>
+
+                    <select name="model_name" class="form-select">
+
+                        <option value="KMeans">
+                            K-Means
+                        </option>
+
+                        <option value="Agglomerative">
+                            Agglomerative
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <label class="form-label">
+                        Maximum K
+                    </label>
+
+                    <input
+                        type="number"
+                        name="max_k"
+                        class="form-control"
+                        value="40"
+                        min="3"
+                        max="80"
+                        required
+                    >
+
+                </div>
+
+                <div class="col-md-4">
+
+                    <button type="submit" class="btn btn-lab w-100">
+                        <i class="bi bi-play-fill me-1"></i>
+                        Run Optimization
+                    </button>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </div>
+
+
+    {% if error_message %}
+
+        <div class="alert alert-danger mt-3">
+            {{ error_message }}
+        </div>
+
+    {% endif %}
+
+
+    {% if optimization %}
+
+    <div class="mt-4">
+
+        <h5 class="section-heading">
+            Optimization Results
+        </h5>
+
+        <div class="row g-3">
+
+            <!-- Best Silhouette -->
+
+            <div class="col-md-4">
+
+                <div class="result-box">
+
+                    <h6>Best Silhouette Score</h6>
+
+                    {% if optimization.best_silhouette %}
+
+                        <div class="metric-value">
+                            K = {{ optimization.best_silhouette.n_clusters_requested }}
+                        </div>
+
+                        <p class="metric-label">
+                            Score:
+                            {{ optimization.best_silhouette.silhouette_score }}
+                        </p>
+
+                    {% else %}
+
+                        <p>No valid result.</p>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+
+            <!-- Best Davies-Bouldin -->
+
+            <div class="col-md-4">
+
+                <div class="result-box">
+
+                    <h6>Best Davies-Bouldin Score</h6>
+
+                    {% if optimization.best_davies_bouldin %}
+
+                        <div class="metric-value">
+                            K = {{ optimization.best_davies_bouldin.n_clusters_requested }}
+                        </div>
+
+                        <p class="metric-label">
+                            Score:
+                            {{ optimization.best_davies_bouldin.davies_bouldin_score }}
+                        </p>
+
+                    {% else %}
+
+                        <p>No valid result.</p>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+
+            <!-- Best Calinski-Harabasz -->
+
+            <div class="col-md-4">
+
+                <div class="result-box">
+
+                    <h6>Best Calinski-Harabasz Score</h6>
+
+                    {% if optimization.best_calinski_harabasz %}
+
+                        <div class="metric-value">
+                            K = {{ optimization.best_calinski_harabasz.n_clusters_requested }}
+                        </div>
+
+                        <p class="metric-label">
+                            Score:
+                            {{ optimization.best_calinski_harabasz.calinski_harabasz_score }}
+                        </p>
+
+                    {% else %}
+
+                        <p>No valid result.</p>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const chartDataElement = document.getElementById("chart-data");
+
+    if (!chartDataElement) {
+        return;
+    }
+
+    const data = JSON.parse(chartDataElement.textContent);
+
+    // Common chart configuration
+
+    Chart.defaults.color = "#a0a5b5";
+    Chart.defaults.font.family = "Arial";
+
+    const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+
+        plugins: {
+            legend: {
+                labels: {
+                    color: "#e5e7eb"
+                }
+            }
+        },
+
+        scales: {
+            x: {
+                ticks: {
+                    color: "#a0a5b5"
+                },
+                grid: {
+                    color: "rgba(255,255,255,0.05)"
+                }
+            },
+
+            y: {
+                ticks: {
+                    color: "#a0a5b5"
+                },
+                grid: {
+                    color: "rgba(255,255,255,0.08)"
+                }
+            }
+        }
+    };
+
+
+    // 1. SILHOUETTE SCORE
+
+    new Chart(document.getElementById("silhouetteChart"), {
+
+        type: "bar",
+
+        data: {
+            labels: data.algorithms,
+
+            datasets: [{
+                label: "Silhouette Score",
+
+                data: data.silhouette,
+
+                backgroundColor: [
+                    "#36A2EB",
+                    "#FF6384",
+                    "#FFCE56"
+                ],
+
+                borderRadius: 7,
+                borderSkipped: false
+            }]
+        },
+
+        options: {
+            ...commonOptions,
+
+            plugins: {
+                ...commonOptions.plugins,
+                legend: {
+                    display: false
+                }
+            },
+
+            scales: {
+                ...commonOptions.scales,
+
+                y: {
+                    ...commonOptions.scales.y,
+                    beginAtZero: true,
+                    max: 1,
+                    title: {
+                        display: true,
+                        text: "Silhouette Score"
+                    }
+                }
+            }
+        }
+
+    });
+
+
+    // 2. DAVIES-BOULDIN INDEX
+
+    new Chart(document.getElementById("daviesChart"), {
+
+        type: "bar",
+
+        data: {
+            labels: data.algorithms,
+
+            datasets: [{
+                label: "Davies-Bouldin Index",
+
+                data: data.davies_bouldin,
+
+                backgroundColor: [
+                    "#4BC0C0",
+                    "#9966FF",
+                    "#FF9F40"
+                ],
+
+                borderRadius: 7,
+                borderSkipped: false
+            }]
+        },
+
+        options: {
+            ...commonOptions,
+
+            plugins: {
+                ...commonOptions.plugins,
+                legend: {
+                    display: false
+                }
+            },
+
+            scales: {
+                ...commonOptions.scales,
+
+                y: {
+                    ...commonOptions.scales.y,
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: "Davies-Bouldin Index"
+                    }
+                }
+            }
+        }
+
+    });
+
+
+    // 3. EXECUTION TIME
+
+    new Chart(document.getElementById("timeChart"), {
+
+        type: "bar",
+
+        data: {
+            labels: data.algorithms,
+
+            datasets: [{
+                label: "Execution Time (seconds)",
+
+                data: data.execution_time,
+
+                backgroundColor: [
+                    "#36A2EB",
+                    "#FF6384",
+                    "#4BC0C0"
+                ],
+
+                borderRadius: 7,
+                borderSkipped: false
+            }]
+        },
+
+        options: {
+            ...commonOptions,
+
+            plugins: {
+                ...commonOptions.plugins,
+                legend: {
+                    display: false
+                }
+            },
+
+            scales: {
+                ...commonOptions.scales,
+
+                y: {
+                    ...commonOptions.scales.y,
+                    beginAtZero: true,
+
+                    title: {
+                        display: true,
+                        text: "Execution Time (seconds)"
+                    }
+                }
+            }
+        }
+
+    });
+
+
+    // 4. SILHOUETTE SCORE ACCORDING TO K
+
+    new Chart(document.getElementById("kChart"), {
+
+        type: "line",
+
+        data: {
+            labels: data.k_labels,
+
+            datasets: [
+
+                {
+                    label: "K-Means",
+
+                    data: data.kmeans_silhouette,
+
+                    borderColor: "#36A2EB",
+                    backgroundColor: "rgba(54,162,235,0.10)",
+
+                    fill: false,
+                    tension: 0.3,
+
+                    pointBackgroundColor: "#36A2EB",
+                    pointBorderColor: "#ffffff",
+                    pointRadius: 5,
+                    pointHoverRadius: 7
+                },
+
+                {
+                    label: "Agglomerative",
+
+                    data: data.agglomerative_silhouette,
+
+                    borderColor: "#a78bfa",
+                    backgroundColor: "rgba(167,139,250,0.10)",
+
+                    fill: false,
+                    tension: 0.3,
+
+                    pointBackgroundColor: "#a78bfa",
+                    pointBorderColor: "#ffffff",
+                    pointRadius: 5,
+                    pointHoverRadius: 7
+                }
+
+            ]
+        },
+
+        options: {
+
+            ...commonOptions,
+
+            interaction: {
+                intersect: false,
+                mode: "index"
+            },
+
+            scales: {
+
+                ...commonOptions.scales,
+
+                x: {
+                    ...commonOptions.scales.x,
+
+                    title: {
+                        display: true,
+                        text: "Number of Clusters (K)"
+                    }
+                },
+
+                y: {
+                    ...commonOptions.scales.y,
+
+                    beginAtZero: true,
+                    max: 1,
+
+                    title: {
+                        display: true,
+                        text: "Silhouette Score"
+                    }
+                }
+
+            }
+
+        }
+
+    });
+
+});
+
+</script>
+
+{% endblock %}

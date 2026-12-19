@@ -1,0 +1,933 @@
+
+{% extends "movies/base.html" %}
+
+{% block title %}MovieMind | User Analytics{% endblock %}
+
+
+{% block extra_css %}
+<style>
+    .section-title {
+        font-size: 21px;
+        font-weight: bold;
+        margin-top: 35px;
+        margin-bottom: 5px;
+    }
+
+    .section-description {
+        color: #9295a7;
+        font-size: 14px;
+        margin-bottom: 18px;
+    }
+
+    .chart-card,
+    .table-card {
+        background: #1b1e2c;
+        border: 1px solid #292c3d;
+        border-radius: 14px;
+        padding: 24px;
+        height: 100%;
+        margin-top: 20px;
+    }
+
+    .table-card {
+        height: auto;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 300px;
+    }
+
+    .chart-title {
+        font-size: 17px;
+        font-weight: bold;
+        margin-bottom: 20px;
+    }
+
+    .stat-label {
+        color: #a5a7b5;
+        font-size: 14px;
+    }
+
+    .stat-value {
+        font-size: 30px;
+        font-weight: bold;
+        margin-top: 12px;
+    }
+
+    .purple { color: #a78bfa; }
+    .blue { color: #60a5fa; }
+    .green { color: #34d399; }
+    .orange { color: #fbbf24; }
+
+    .table {
+        --bs-table-bg: transparent;
+        --bs-table-color: #e5e7eb;
+        --bs-table-border-color: #303346;
+        margin-bottom: 0;
+    }
+
+    .table thead th {
+        color: #a78bfa;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .table tbody td {
+        font-size: 13px;
+        vertical-align: middle;
+    }
+
+    .table tbody tr:hover {
+        background: #25283a;
+    }
+
+    .badge-purple {
+        background: #382c5c;
+        color: #c4b5fd;
+    }
+
+    .badge-blue {
+        background: #1e3a5f;
+        color: #93c5fd;
+    }
+
+    .badge-green {
+        background: #164e3b;
+        color: #6ee7b7;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    /* Limiter la hauteur des tableaux */
+    .table-scroll {
+        max-height: 350px;
+        overflow-y: auto;
+        overflow-x: auto;
+        border-radius: 8px;
+    }
+
+    /* Garder les titres visibles pendant le défilement */
+    .table-scroll thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #1b1e2c;
+    }
+
+    /* Personnaliser la scrollbar */
+    .table-scroll::-webkit-scrollbar {
+        width: 7px;
+        height: 7px;
+    }
+
+    .table-scroll::-webkit-scrollbar-thumb {
+        background: #49435f;
+        border-radius: 10px;
+    }
+
+    .table-scroll::-webkit-scrollbar-track {
+        background: #171925;
+    }
+
+    @media (max-width: 768px) {
+        .chart-container {
+            height: 260px;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<!-- HEADER -->
+<div class="mb-4">
+    <h1 class="page-title">User Analytics</h1>
+
+    <p class="subtitle">
+        Analyse démographique et comportementale
+        des utilisateurs de MovieLens.
+    </p>
+</div>
+
+
+<!-- 1. GENERAL STATISTICS -->
+<h4 class="section-title">Vue générale</h4>
+<p class="section-description">
+    Indicateurs clés de la base des utilisateurs et des évaluations.
+</p>
+
+<div class="row g-3">
+
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-label">Total utilisateurs</div>
+            <div class="stat-value purple">
+                {{ total_users }}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-label">Total évaluations</div>
+            <div class="stat-value blue">
+                {{ total_ratings }}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-label">Note moyenne globale</div>
+            <div class="stat-value green">
+                {{ average_rating }} / 5
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- 2. DEMOGRAPHIC ANALYSIS -->
+<h4 class="section-title">Analyse démographique</h4>
+<p class="section-description">
+    Exploration de la composition démographique des utilisateurs.
+</p>
+
+<div class="row g-3">
+
+    <div class="col-lg-6">
+        <div class="chart-card">
+
+            <h5 class="chart-title">
+                Répartition par sexe
+            </h5>
+
+            <div class="chart-container">
+                <canvas id="genderChart"></canvas>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="chart-card">
+
+            <h5 class="chart-title">
+                Répartition par âge
+            </h5>
+
+            <div class="chart-container">
+                <canvas id="ageChart"></canvas>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="col-lg-12">
+        <div class="chart-card">
+
+            <h5 class="chart-title">
+                Top 10 des professions
+            </h5>
+
+            <div class="chart-container">
+                <canvas id="occupationChart"></canvas>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+
+<!-- 3. RATING BEHAVIOR -->
+<h4 class="section-title">Comportement des évaluations</h4>
+<p class="section-description">
+    Comparaison des notes moyennes selon les caractéristiques démographiques.
+</p>
+
+<div class="row g-3">
+
+    <div class="col-lg-6">
+        <div class="chart-card">
+
+            <h5 class="chart-title">
+                Note moyenne selon le sexe
+            </h5>
+
+            <div class="chart-container">
+                <canvas id="genderRatingChart"></canvas>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="chart-card">
+
+            <h5 class="chart-title">
+                Note moyenne selon l'âge
+            </h5>
+
+            <div class="chart-container">
+                <canvas id="ageRatingChart"></canvas>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+
+<!-- 4. GENRE PREFERENCES -->
+<h4 class="section-title">Préférences cinématographiques</h4>
+<p class="section-description">
+    Identification des genres les mieux appréciés par les utilisateurs.
+</p>
+
+<div class="row g-3">
+
+    <div class="col-lg-12">
+        <div class="chart-card">
+
+            <h5 class="chart-title">
+                Top des genres selon la note moyenne
+            </h5>
+
+            <div class="chart-container">
+                <canvas id="genrePreferenceChart"></canvas>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Genre preference table -->
+    <div class="col-lg-12">
+        <div class="table-card">
+
+            <h5 class="chart-title">
+                Détail des préférences par genre
+            </h5>
+
+            <div class="table-scroll">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Genre</th>
+                            <th>Nombre d'évaluations</th>
+                            <th>Note moyenne</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for item in genre_preferences %}
+                        <tr>
+                            <td>{{ item.genre }}</td>
+
+                            <td>
+                                {{ item.total_ratings }}
+                            </td>
+
+                            <td>
+                                <span class="badge badge-purple">
+                                    {{ item.average_rating }} / 5
+                                </span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="text-center subtitle">
+                                Aucune donnée disponible.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+
+<!-- 5. PREFERENCES BY GENDER -->
+<h4 class="section-title">Préférences selon le sexe</h4>
+<p class="section-description">
+    Comparaison des notes moyennes attribuées aux différents genres.
+</p>
+
+<div class="table-card">
+
+    <div class="table-scroll">
+        <table class="table table-hover">
+
+            <thead>
+                <tr>
+                    <th>Sexe</th>
+                    <th>Genre cinématographique</th>
+                    <th>Nombre d'évaluations</th>
+                    <th>Note moyenne</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in genre_gender %}
+                <tr>
+
+                    <td>
+                        {% if item.gender == "F" %}
+                            <span class="badge badge-purple">Femmes</span>
+                        {% else %}
+                            <span class="badge badge-blue">Hommes</span>
+                        {% endif %}
+                    </td>
+
+                    <td>{{ item.genre }}</td>
+
+                    <td>{{ item.total_ratings }}</td>
+
+                    <td>
+                        <span class="badge badge-green">
+                            {{ item.average_rating }} / 5
+                        </span>
+                    </td>
+
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center subtitle">
+                        Aucune donnée disponible.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
+
+<!-- 6. PREFERENCES BY AGE -->
+<h4 class="section-title">Préférences selon l'âge</h4>
+<p class="section-description">
+    Analyse des genres appréciés par chaque tranche d'âge.
+</p>
+
+<div class="table-card">
+
+    <div class="table-scroll">
+        <table class="table table-hover">
+
+            <thead>
+                <tr>
+                    <th>Tranche d'âge</th>
+                    <th>Genre cinématographique</th>
+                    <th>Nombre d'évaluations</th>
+                    <th>Note moyenne</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in genre_age %}
+                <tr>
+
+                    <td>{{ item.age_group }}</td>
+
+                    <td>{{ item.genre }}</td>
+
+                    <td>{{ item.total_ratings }}</td>
+
+                    <td>
+                        <span class="badge badge-green">
+                            {{ item.average_rating }} / 5
+                        </span>
+                    </td>
+
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center subtitle">
+                        Aucune donnée disponible.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
+
+<!-- 7. USER ACTIVITY -->
+<h4 class="section-title">Analyse de l'activité des utilisateurs</h4>
+<p class="section-description">
+    Mesure du niveau de participation des utilisateurs à travers leurs évaluations.
+</p>
+
+<!-- Activity KPI -->
+<div class="row g-3">
+
+    <div class="col-lg-4">
+        <div class="stat-card">
+            <div class="stat-label">
+                Moyenne des évaluations par utilisateur
+            </div>
+
+            <div class="stat-value purple">
+                {{ activity_stats.average_ratings_per_user }}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="stat-card">
+            <div class="stat-label">
+                Utilisateurs actifs
+            </div>
+
+            <div class="stat-value green">
+                {{ activity_stats.total_active_users }}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="stat-card">
+            <div class="stat-label">
+                Utilisateurs inactifs
+            </div>
+
+            <div class="stat-value orange">
+                {{ activity_stats.total_inactive_users }}
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- Activity chart -->
+<div class="row g-3">
+
+    <div class="col-lg-12">
+        <div class="chart-card">
+
+            <h5 class="chart-title">
+                Répartition des utilisateurs selon leur activité
+            </h5>
+
+            <div class="chart-container">
+                <canvas id="activityChart"></canvas>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+
+<!-- 8. MOST ACTIVE USERS -->
+<h4 class="section-title">Utilisateurs les plus actifs</h4>
+<p class="section-description">
+    Les dix utilisateurs ayant attribué le plus grand nombre d'évaluations.
+</p>
+
+<div class="table-card">
+
+    <div class="table-scroll">
+        <table class="table table-hover">
+
+            <thead>
+                <tr>
+                    <th>Utilisateur</th>
+                    <th>Âge</th>
+                    <th>Sexe</th>
+                    <th>Profession</th>
+                    <th>Évaluations</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for user in most_active_users %}
+                <tr>
+
+                    <td>#{{ user.user_id }}</td>
+
+                    <td>{{ user.age }} ans</td>
+
+                    <td>
+                        {% if user.gender == "F" %}
+                            Femme
+                        {% else %}
+                            Homme
+                        {% endif %}
+                    </td>
+
+                    <td>{{ user.occupation }}</td>
+
+                    <td>
+                        <span class="badge badge-green">
+                            {{ user.total_ratings }}
+                        </span>
+                    </td>
+
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center subtitle">
+                        Aucune donnée disponible.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
+
+<!-- 9. LEAST ACTIVE USERS -->
+<h4 class="section-title">Utilisateurs les moins actifs</h4>
+<p class="section-description">
+    Les dix utilisateurs ayant attribué le plus petit nombre d'évaluations.
+</p>
+
+<div class="table-card">
+
+    <div class="table-scroll">
+        <table class="table table-hover">
+
+            <thead>
+                <tr>
+                    <th>Utilisateur</th>
+                    <th>Âge</th>
+                    <th>Sexe</th>
+                    <th>Profession</th>
+                    <th>Évaluations</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for user in least_active_users %}
+                <tr>
+
+                    <td>#{{ user.user_id }}</td>
+
+                    <td>{{ user.age }} ans</td>
+
+                    <td>
+                        {% if user.gender == "F" %}
+                            Femme
+                        {% else %}
+                            Homme
+                        {% endif %}
+                    </td>
+
+                    <td>{{ user.occupation }}</td>
+
+                    <td>
+                        <span class="badge badge-blue">
+                            {{ user.total_ratings }}
+                        </span>
+                    </td>
+
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center subtitle">
+                        Aucune donnée disponible.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+<!-- DJANGO DATA -->
+{% block extra_js %}
+
+{{ gender_labels|json_script:"gender-labels" }}
+{{ gender_counts|json_script:"gender-counts" }}
+
+{{ age_labels|json_script:"age-labels" }}
+{{ age_counts|json_script:"age-counts" }}
+
+{{ occupation_labels|json_script:"occupation-labels" }}
+{{ occupation_counts|json_script:"occupation-counts" }}
+
+{{ rating_gender_labels|json_script:"rating-gender-labels" }}
+{{ rating_gender_values|json_script:"rating-gender-values" }}
+
+{{ rating_age_labels|json_script:"rating-age-labels" }}
+{{ rating_age_values|json_script:"rating-age-values" }}
+
+{{ genre_preferences|json_script:"genre-preferences" }}
+
+{{ activity_labels|json_script:"activity-labels" }}
+{{ activity_counts|json_script:"activity-counts" }}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    // Récupération des données transmises par Django
+    function getData(id) {
+        return JSON.parse(
+            document.getElementById(id).textContent
+        );
+    }
+
+    const genderLabels = getData("gender-labels");
+    const genderCounts = getData("gender-counts");
+
+    const ageLabels = getData("age-labels");
+    const ageCounts = getData("age-counts");
+
+    const occupationLabels = getData("occupation-labels");
+    const occupationCounts = getData("occupation-counts");
+
+    const ratingGenderLabels = getData("rating-gender-labels");
+    const ratingGenderValues = getData("rating-gender-values");
+
+    const ratingAgeLabels = getData("rating-age-labels");
+    const ratingAgeValues = getData("rating-age-values");
+
+    const genrePreferences = getData("genre-preferences");
+
+    const activityLabels = getData("activity-labels");
+    const activityCounts = getData("activity-counts");
+
+
+    // Configuration commune
+    Chart.defaults.color = "#a5a7b5";
+    Chart.defaults.font.family = "Arial";
+
+
+    // 1. Gender distribution
+    new Chart(document.getElementById("genderChart"), {
+        type: "doughnut",
+
+        data: {
+            labels: genderLabels,
+
+            datasets: [{
+                data: genderCounts,
+                backgroundColor: ["#8b5cf6", "#60a5fa"],
+                borderWidth: 0
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+
+
+    // 2. Age distribution
+    new Chart(document.getElementById("ageChart"), {
+        type: "bar",
+
+        data: {
+            labels: ageLabels,
+
+            datasets: [{
+                label: "Utilisateurs",
+                data: ageCounts,
+                backgroundColor: "#8b5cf6",
+                borderRadius: 6
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+
+
+    // 3. Occupation distribution
+    new Chart(document.getElementById("occupationChart"), {
+        type: "bar",
+
+        data: {
+            labels: occupationLabels,
+
+            datasets: [{
+                label: "Utilisateurs",
+                data: occupationCounts,
+                backgroundColor: "#60a5fa",
+                borderRadius: 6
+            }]
+        },
+
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                x: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+
+
+    // 4. Average rating by gender
+    new Chart(document.getElementById("genderRatingChart"), {
+        type: "bar",
+
+        data: {
+            labels: ratingGenderLabels,
+
+            datasets: [{
+                label: "Note moyenne / 5",
+                data: ratingGenderValues,
+                backgroundColor: "#34d399",
+                borderRadius: 6
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                y: {
+                    min: 0,
+                    max: 5
+                }
+            }
+        }
+    });
+
+
+    // 5. Average rating by age
+    new Chart(document.getElementById("ageRatingChart"), {
+        type: "line",
+
+        data: {
+            labels: ratingAgeLabels,
+
+            datasets: [{
+                label: "Note moyenne / 5",
+                data: ratingAgeValues,
+                borderColor: "#a78bfa",
+                backgroundColor: "rgba(167, 139, 250, 0.15)",
+                fill: true,
+                tension: 0.3
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                y: {
+                    min: 0,
+                    max: 5
+                }
+            }
+        }
+    });
+
+
+    // 6. Genre preferences
+    // Exclure le genre "unknown" et trier par note moyenne.
+    const sortedGenres = genrePreferences
+        .filter(item => item.genre.toLowerCase() !== "unknown")
+        .sort((a, b) => b.average_rating - a.average_rating)
+        .slice(0, 10)
+        .reverse();
+
+    new Chart(document.getElementById("genrePreferenceChart"), {
+        type: "bar",
+
+        data: {
+            labels: sortedGenres.map(item => item.genre),
+
+            datasets: [{
+                label: "Note moyenne / 5",
+                data: sortedGenres.map(item => item.average_rating),
+                backgroundColor: "#a78bfa",
+                borderRadius: 6
+            }]
+        },
+
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                x: {
+                    min: 0,
+                    max: 5
+                }
+            }
+        }
+    });
+
+
+    // 7. User activity distribution
+    new Chart(document.getElementById("activityChart"), {
+        type: "bar",
+
+        data: {
+            labels: activityLabels,
+
+            datasets: [{
+                label: "Nombre d'utilisateurs",
+                data: activityCounts,
+
+                backgroundColor: [
+                    "#60a5fa",
+                    "#8b5cf6",
+                    "#a78bfa",
+                    "#34d399",
+                    "#fbbf24"
+                ],
+
+                borderRadius: 6
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+
+</script>
+
+{% endblock %}
